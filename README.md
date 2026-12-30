@@ -2,6 +2,7 @@
 
 # HeyTap
 
+
 ### Book. Manage. Experience.
 
 HeyTap is a unified booking and management platform designed to bring travel, transportation, entertainment, and accommodation services together in one convenient digital experience.
@@ -13,6 +14,16 @@ From booking flights and buses to discovering events, movies, trains, and hotels
 ## 1. Project Overview
 
 **HeyTap** is designed as a central platform where users can explore multiple services, complete bookings, and manage their reservations through a consistent and intuitive interface.
+
+## Unified Train and Flight Dashboard
+
+The main dashboard keeps the existing Train and Flight applications in their original folders and opens them through one local origin. Run the dashboard launcher from the repository root:
+
+```powershell
+python main-dashboard\run.py
+```
+
+Open `http://127.0.0.1:5002/`. Use the dashboard buttons to open Train booking, Flight booking, or Flight administration. Admin access reuses Flight's existing one-time local first-admin setup and login; public admin registration is disabled. See [main-dashboard/README.md](main-dashboard/README.md) for routing and startup details.
 
 ### Core Objectives
 

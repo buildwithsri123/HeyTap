@@ -24,6 +24,8 @@ class Config:
     PERMANENT_SESSION_LIFETIME = timedelta(days=30)
     SESSION_REFRESH_EACH_REQUEST = False
     ADMIN_TTL = 1800
+    HEYTAP_IDENTITY_SECRET = os.getenv("HEYTap_IDENTITY_SECRET", "")
+    REQUIRE_SHARED_AUTH = os.getenv("HEYTap_REQUIRE_SHARED_AUTH") == "1"
     # Opt in only from the loopback development launcher.
     LOCAL_SETUP = False
     TRUSTED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]

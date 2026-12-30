@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1646A0">
+  <title>HeyTap | Sign in or register</title>
+  <link rel="icon" type="image/png" href="/assets/heytap-icon.png">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/auth.js"></script>
+</head>
+<body class="auth-page">
+  <header class="site-header auth-header">
+    <a class="brand" href="/" aria-label="HeyTap home">
+      <img src="/assets/heytap-icon.png" alt="">
+      <span>Hey<b>Tap</b></span>
+    </a>
+  </header>
+  <main class="auth-layout">
+    <section class="auth-intro">
+      <p class="eyebrow">HeyTap Travel</p>
+      <h1>Every journey<br><span>starts here.</span></h1>
+      <p>One account to book and manage your train and flight journeys.</p>
+      <p class="tagline">Book. Manage. Experience.</p>
+    </section>
+    <section class="auth-card" aria-labelledby="authTitle">
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
+        <button class="auth-tab active" id="loginTab" role="tab" aria-selected="true" aria-controls="loginPanel" type="button">Sign in</button>
+        <button class="auth-tab" id="registerTab" role="tab" aria-selected="false" aria-controls="registerPanel" type="button">Register</button>
+      </div>
+      <form id="loginPanel" class="auth-form" aria-labelledby="loginTab">
+        <div>
+          <h2 id="authTitle" tabindex="-1">Welcome back</h2>
+          <p>Sign in to continue to HeyTap.</p>
+        </div>
+        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button class="button button-primary" type="submit">Sign in</button>
+        <p class="auth-switch">New to HeyTap? <button type="button" data-open-register>Create an account</button></p>
+      </form>
+      <form id="registerPanel" class="auth-form" aria-labelledby="registerTab" hidden>
+        <div>
+          <h2 tabindex="-1">Create your account</h2>
+          <p>Use one account for both train and flight bookings.</p>
+        </div>
+        <label>Full name<input name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+        <label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+        <p class="password-note">Use at least 12 characters.</p>
+        <p class="form-error" id="registerError" role="alert"></p>
+        <button class="button button-primary" type="submit">Register and continue</button>
+        <p class="auth-switch">Already registered? <button type="button" data-open-login>Sign in</button></p>
+      </form>
+      <p class="demo-note"><strong>Prototype:</strong> booking availability and reservations are demonstrations. No live airline or railway provider is connected.</p>
+      <p class="admin-entry"><a href="/flight/pages/admin/login.html">Administrator sign in</a></p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <span>HeyTap · Book. Manage. Experience.</span>
+    <span>Your account works across Train and Flight.</span>
+  </footer>
+</body>
+</html>

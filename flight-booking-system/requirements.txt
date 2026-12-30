@@ -1,3 +1,4 @@
 # HeyTap Flight Booking System
 # Strict stack: Python 3 + Flask + stdlib (json, csv, etc.)
 Flask>=3.1,<4
+tzdata>=2025.2

@@ -70,6 +70,10 @@ def create_app(settings=None):
     def session_token():
         return {"ok": True, "data": {"csrf_token": csrf()}}
 
+    @app.get("/api/internal/shared-auth")
+    def shared_auth_status():
+        return {"ok": True, "data": {"shared_auth": app.config["REQUIRE_SHARED_AUTH"]}}
+
     @app.get("/pages/admin/login.html")
     def sign_in():
         return page("pages/admin/login.html", can_setup())

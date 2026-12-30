@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1646A0">
+  <title>HeyTap | Your journeys</title>
+  <link rel="icon" type="image/png" href="/assets/heytap-icon.png">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="site-header dashboard-header">
+    <a class="brand" href="/" aria-label="HeyTap dashboard">
+      <img src="/assets/heytap-icon.png" alt="">
+      <span>Hey<b>Tap</b></span>
+    </a>
+    <nav class="module-nav" aria-label="Booking services">
+      <a href="/flight/">Flight</a>
+      <a href="/train/">Train</a>
+    </nav>
+    <div class="user-area">
+      <span id="username" aria-live="polite">Loading account…</span>
+      <button class="sign-out" id="signOut" type="button">Sign out</button>
+    </div>
+  </header>
+  <main class="dashboard-main">
+    <section class="welcome">
+      <p class="eyebrow">Your HeyTap</p>
+      <h1>Where would you like to go?</h1>
+      <p>Choose a service to find and manage your journeys.</p>
+    </section>
+    <section class="service-grid" aria-label="Choose a booking service">
+      <a class="service-card train-card" href="/train/">
+        <span class="service-icon" aria-hidden="true">TR</span>
+        <span class="service-kind">Rail travel</span>
+        <strong>Train booking</strong>
+        <span class="service-description">Search schedules, compare classes and manage train bookings.</span>
+        <span class="service-action">Continue to trains <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="service-card flight-card" href="/flight/">
+        <span class="service-icon" aria-hidden="true">FL</span>
+        <span class="service-kind">Air travel</span>
+        <strong>Flight booking</strong>
+        <span class="service-description">Explore flights, compare fares and manage your trips.</span>
+        <span class="service-action">Continue to flights <span aria-hidden="true">→</span></span>
+      </a>
+    </section>
+    <p class="demo-note"><strong>Demo platform:</strong> all schedules, availability and bookings shown are illustrative. No live provider or payment service is connected.</p>
+  </main>
+  <footer class="site-footer">
+    <span>HeyTap · Book. Manage. Experience.</span>
+    <span>One account for train and flight journeys.</span>
+  </footer>
+</body>
+</html>

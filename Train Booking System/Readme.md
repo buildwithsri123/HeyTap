@@ -1,5 +1,12 @@
 # Train Booking System
 
+## Team Members
+Adisree A
+Ashna Afsal
+Ann Rose P J
+
+---
+
 ## HeyTap Travel
 
 **Project Type:** Web-based train booking prototype  
@@ -69,6 +76,9 @@ The system is inspired by common railway booking workflows, including the train 
 
 - Passenger count validation.
 - Passenger age and class eligibility checks.
+- A review step showing passenger details and the total demonstration fare before submission.
+- Availability checks against the selected train, class and journey date.
+- Retry-safe booking creation so a repeated submission does not create another booking.
 - Booking detail view.
 - Cancellation with cancellation status.
 - Reopening or reprinting a booking detail view.
@@ -86,7 +96,7 @@ The system is inspired by common railway booking workflows, including the train 
 ### 4.5 Booking Access
 
 - The prototype does not require registration or sign-in.
-- Demonstration bookings are grouped under a single local demo booking owner.
+- Demonstration bookings are isolated to the browser's guest session.
 - Booking history and CSV export operate without account credentials.
 - Production account and role-management features require a separate approved implementation.
 
@@ -199,6 +209,7 @@ The backend will provide consistent JSON responses and use appropriate HTTP stat
 | GET | `/api/exports/train-bookings.csv` | Download train booking records |
 
 API schemas and status codes will be documented before implementation.
+Booking creation includes a unique `request_id` for safe retries; availability is checked again by the backend before a booking is stored.
 
 ---
 

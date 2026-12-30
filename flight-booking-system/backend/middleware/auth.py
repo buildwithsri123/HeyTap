@@ -14,7 +14,45 @@ def store():
     return current_app.extensions["flight_store"]
 
 
+def shared_user_id():
+    secret = current_app.config.get("HEYTAP_IDENTITY_SECRET", "")
+    user_id = request.headers.get("X-HeyTap-User", "")
+    timestamp = request.headers.get("X-HeyTap-Timestamp", "")
+    supplied = request.headers.get("X-HeyTap-Signature", "")
+    if not secret or not re.fullmatch(r"[a-f0-9]{32}", user_id):
+        return None
+    try:
+        issued = int(timestamp)
+    except (TypeError, ValueError):
+        return None
+    if abs(int(time()) - issued) > 60:
+        return None
+    expected = hmac.new(
+        secret.encode("ascii"),
+        f"{user_id}.{timestamp}".encode("ascii"),
+        hashlib.sha256,
+    ).hexdigest()
+    return user_id if supplied.isascii() and hmac.compare_digest(supplied, expected) else None
+
+
+def is_admin_request():
+    return (
+        request.path.startswith(("/pages/admin/", "/api/admin/"))
+        or request.path in ("/api/session", "/api/internal/shared-auth")
+    )
+
+
 def identity():
+    shared_user = shared_user_id()
+    if shared_user:
+        if session.get("shared_user") != shared_user:
+            session.permanent = True
+            session["shared_user"] = shared_user
+            session["guest"] = "user-" + shared_user
+            session["csrf"] = secrets.token_urlsafe(32)
+        return session["guest"]
+    if current_app.config.get("REQUIRE_SHARED_AUTH") and not is_admin_request():
+        require(False, "Sign in to use Flight booking.", 401, "unauthorized")
     if "guest" not in session:
         session.permanent = True
         session["guest"] = "guest-" + secrets.token_hex(16)

@@ -6,7 +6,10 @@ const state = {
   selectedTrain: null,
   selectedClass: null,
   journeyDate: "",
-  passengerCount: 1
+  passengerCount: 1,
+  bookingStep: "passengers",
+  requestId: "",
+  passengers: []
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -33,6 +36,13 @@ function errorMessage(error) {
 
 function todayIso() {
   const date = new Date();
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
+
+function tomorrowIso() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
   const offset = date.getTimezoneOffset();
   return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
 }
@@ -67,11 +77,11 @@ function renderResults() {
         <div class="journey-row" aria-label="${escapeHtml(train.departure)} to ${escapeHtml(train.arrival)}, duration ${escapeHtml(train.duration)}">
           <div><div class="time">${escapeHtml(train.departure)}</div><div class="route-caption">${escapeHtml(train.source_station.code)}</div></div>
           <div><div class="duration">${escapeHtml(train.duration)}</div><div class="journey-line"></div></div>
-          <div><div class="time">${escapeHtml(train.arrival)}</div><div class="route-caption">${escapeHtml(train.destination_station.code)}</div></div>
+          <div><div class="time">${escapeHtml(train.arrival)}</div><div class="route-caption">${escapeHtml(train.destination_station.code)}${train.arrival_day_offset ? ` · +${train.arrival_day_offset} day${train.arrival_day_offset === 1 ? "" : "s"}` : ""}</div></div>
         </div>
         <div class="class-options">
           ${classes.map((item) => `
-            <button class="class-option" type="button" data-train-id="${escapeHtml(train.id)}" data-class-name="${escapeHtml(item.name)}">
+            <button class="class-option" type="button" data-train-id="${escapeHtml(train.id)}" data-class-name="${escapeHtml(item.name)}" ${item.seats_available < 1 ? "disabled" : ""}>
               <span class="class-info"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.availability)}</span></span>
               <span class="fare"><strong>₹${Number(item.fare).toLocaleString("en-IN")}</strong><span class="route-caption">per passenger</span></span>
             </button>
@@ -102,10 +112,11 @@ async function searchTrains(event) {
       origin,
       destination,
       journey_date: journeyDate,
+      travel_class: $("#travelClass").value,
       sort: $("#sortSelect").value
     });
     state.trains = response.data.trains;
-    $("#resultsTitle").textContent = `${origin} to ${destination}`;
+    $("#resultsTitle").textContent = `${origin} to ${destination} · ${journeyDate}`;
     $("#sortControl").hidden = false;
     renderResults();
   } catch (error) {
@@ -117,13 +128,13 @@ async function searchTrains(event) {
 function passengerTemplate(index) {
   return `
     <fieldset class="passenger-block">
-      <legend>Passenger ${index + 1}</legend>
+      <legend>Passenger ${index + 1}${index ? `<button class="remove-passenger" type="button" data-remove-passenger="${index}" aria-label="Remove passenger ${index + 1}">Remove</button>` : ""}</legend>
       <div class="passenger-grid">
         <div class="field"><label for="passengerName${index}">Full name</label><input id="passengerName${index}" name="name" minlength="2" maxlength="80" required></div>
         <div class="field"><label for="passengerAge${index}">Age</label><input id="passengerAge${index}" name="age" type="number" min="1" max="120" required></div>
         <div class="field"><label for="passengerGender${index}">Gender</label><select id="passengerGender${index}" name="gender" required><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
       </div>
-      <div class="field" style="margin-top:12px"><label for="berth${index}">Berth preference</label><select id="berth${index}" name="berth_preference"><option>No Preference</option><option>Lower</option><option>Middle</option><option>Upper</option><option>Side Lower</option><option>Side Upper</option></select></div>
+      <div class="field berth-field"><label for="berth${index}">Berth preference</label><select id="berth${index}" name="berth_preference"><option>No Preference</option><option>Lower</option><option>Middle</option><option>Upper</option><option>Side Lower</option><option>Side Upper</option></select></div>
     </fieldset>
   `;
 }
@@ -132,14 +143,24 @@ function openBooking(trainId, className) {
   state.selectedTrain = state.trains.find((train) => train.id === trainId);
   state.selectedClass = state.selectedTrain.classes.find((item) => item.name === className);
   state.passengerCount = 1;
+  state.bookingStep = "passengers";
+  state.requestId = crypto.randomUUID();
+  state.passengers = [];
   $("#selectedTrainSummary").innerHTML = `
     <strong>${escapeHtml(state.selectedTrain.name)} · ${escapeHtml(state.selectedTrain.number)}</strong>
     <div>${escapeHtml(state.selectedTrain.source_station.name)} → ${escapeHtml(state.selectedTrain.destination_station.name)} · ${escapeHtml(state.journeyDate)}</div>
     <div>${escapeHtml(className)} · ₹${Number(state.selectedClass.fare).toLocaleString("en-IN")} per passenger</div>
   `;
   $("#passengerFields").innerHTML = passengerTemplate(0);
+  $("#bookingDialogTitle").textContent = "Passenger details";
+  $("#bookingSubmit").textContent = "Review booking";
+  $("#addPassenger").hidden = false;
+  document.querySelectorAll("[data-booking-step]").forEach((step) => {
+    step.classList.toggle("active-step", step.dataset.bookingStep === "passengers");
+  });
   $("#bookingError").textContent = "";
   $("#bookingDialog").showModal();
+  $("#passengerName0").focus();
 }
 
 function addPassenger() {
@@ -154,25 +175,57 @@ function addPassenger() {
 
 async function submitBooking(event) {
   event.preventDefault();
-  const blocks = [...document.querySelectorAll(".passenger-block")];
-  const passengers = blocks.map((block) => ({
-    name: block.querySelector('[name="name"]').value,
-    age: block.querySelector('[name="age"]').value,
-    gender: block.querySelector('[name="gender"]').value,
-    berth_preference: block.querySelector('[name="berth_preference"]').value
-  }));
+  const form = $("#bookingForm");
+  if (state.bookingStep === "passengers") {
+    if (!form.reportValidity()) return;
+    const blocks = [...document.querySelectorAll(".passenger-block")];
+    state.passengers = blocks.map((block) => ({
+      name: block.querySelector('[name="name"]').value.trim(),
+      age: block.querySelector('[name="age"]').value,
+      gender: block.querySelector('[name="gender"]').value,
+      berth_preference: block.querySelector('[name="berth_preference"]').value
+    }));
+    state.bookingStep = "review";
+    $("#bookingDialogTitle").textContent = "Review your booking";
+    $("#passengerFields").innerHTML = `
+      <section class="review-card">
+        <h3>${escapeHtml(state.selectedTrain.name)} · ${escapeHtml(state.selectedTrain.number)}</h3>
+        <p>${escapeHtml(state.selectedTrain.source_station.name)} to ${escapeHtml(state.selectedTrain.destination_station.name)} · ${escapeHtml(state.journeyDate)}</p>
+        <p>${escapeHtml(state.selectedClass.name)} · ${state.passengers.length} passenger${state.passengers.length === 1 ? "" : "s"}</p>
+        <ul>${state.passengers.map((passenger) => `<li>${escapeHtml(passenger.name)} · age ${escapeHtml(passenger.age)} · ${escapeHtml(passenger.berth_preference)}</li>`).join("")}</ul>
+        <strong>Total demonstration fare: ₹${(Number(state.selectedClass.fare) * state.passengers.length).toLocaleString("en-IN")}</strong>
+      </section>
+      <p class="notice">This saves a pending demonstration booking only. No payment, live railway reservation or berth assignment is performed.</p>
+      <button class="button button-secondary full-width" id="editPassengers" type="button">Edit passenger details</button>
+    `;
+    $("#addPassenger").hidden = true;
+    $("#bookingSubmit").textContent = "Create pending demonstration booking";
+    document.querySelectorAll("[data-booking-step]").forEach((step) => {
+      step.classList.toggle("active-step", step.dataset.bookingStep === "review");
+    });
+    $("#bookingError").textContent = "";
+    $("#bookingSubmit").focus();
+    return;
+  }
+
+  const submitButton = $("#bookingSubmit");
+  submitButton.disabled = true;
   try {
     const response = await api.createBooking({
       train_id: state.selectedTrain.id,
       journey_date: state.journeyDate,
       selected_class: state.selectedClass.name,
-      passengers
+      request_id: state.requestId,
+      passengers: state.passengers
     });
     $("#bookingDialog").close();
-    toast(`Booking ${response.data.reference} created.`);
+    toast(`Pending demonstration booking ${response.data.reference} created.`);
     await loadBookings();
+    await searchTrains();
   } catch (error) {
     $("#bookingError").textContent = errorMessage(error);
+  } finally {
+    submitButton.disabled = false;
   }
 }
 
@@ -214,6 +267,7 @@ function renderBookings(bookings) {
         await api.cancelBooking(button.dataset.bookingId, "Cancelled from My bookings");
         toast("Booking cancelled.");
         await loadBookings();
+        await searchTrains();
       } catch (error) {
         toast(errorMessage(error));
       }
@@ -222,15 +276,17 @@ function renderBookings(bookings) {
 }
 
 async function initialise() {
-  const date = todayIso();
-  $("#journeyDate").value = date;
-  $("#journeyDate").min = date;
+  $("#journeyDate").value = tomorrowIso();
+  $("#journeyDate").min = todayIso();
   await refreshCsrf();
   await loadStations();
   await loadBookings();
 
   $("#searchForm").addEventListener("submit", searchTrains);
   $("#sortSelect").addEventListener("change", () => {
+    if (state.trains.length) searchTrains();
+  });
+  $("#travelClass").addEventListener("change", () => {
     if (state.trains.length) searchTrains();
   });
   $("#swapStations").addEventListener("click", () => {
@@ -240,6 +296,50 @@ async function initialise() {
   });
   $("#bookingForm").addEventListener("submit", submitBooking);
   $("#addPassenger").addEventListener("click", addPassenger);
+  $("#bookingForm").addEventListener("click", (event) => {
+    if (event.target.id === "editPassengers") {
+      state.bookingStep = "passengers";
+      $("#bookingDialogTitle").textContent = "Passenger details";
+      $("#passengerFields").innerHTML = state.passengers
+        .map((passenger, index) => passengerTemplate(index))
+        .join("");
+      state.passengers.forEach((passenger, index) => {
+        const block = document.querySelectorAll(".passenger-block")[index];
+        block.querySelector('[name="name"]').value = passenger.name;
+        block.querySelector('[name="age"]').value = passenger.age;
+        block.querySelector('[name="gender"]').value = passenger.gender;
+        block.querySelector('[name="berth_preference"]').value = passenger.berth_preference;
+      });
+      $("#addPassenger").hidden = false;
+      $("#bookingSubmit").textContent = "Review booking";
+      document.querySelectorAll("[data-booking-step]").forEach((step) => {
+        step.classList.toggle("active-step", step.dataset.bookingStep === "passengers");
+      });
+    }
+    const removeButton = event.target.closest("[data-remove-passenger]");
+    if (removeButton) {
+      const index = Number(removeButton.dataset.removePassenger);
+      removeButton.closest(".passenger-block").remove();
+      [...document.querySelectorAll(".passenger-block")].forEach((block, nextIndex) => {
+        block.querySelector("legend").firstChild.textContent = `Passenger ${nextIndex + 1}`;
+        block.querySelectorAll("input, select, label").forEach((element) => {
+          const suffix = element.id || element.htmlFor;
+          if (suffix) {
+            const updated = suffix.replace(/\d+$/, String(nextIndex));
+            if (element.id) element.id = updated;
+            if (element.htmlFor) element.htmlFor = updated;
+          }
+        });
+        const remove = block.querySelector("[data-remove-passenger]");
+        if (nextIndex === 0 && remove) remove.remove();
+        else if (remove) {
+          remove.dataset.removePassenger = nextIndex;
+          remove.setAttribute("aria-label", `Remove passenger ${nextIndex + 1}`);
+        }
+      });
+      state.passengerCount -= 1;
+    }
+  });
   $("#historyNav").addEventListener("click", () => {
     document.querySelector("#my-bookings").scrollIntoView({ behavior: "smooth" });
   });

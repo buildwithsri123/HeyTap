@@ -9,10 +9,9 @@ This document defines the implementation requirements for the Train Booking Syst
 ### 2.1 Users
 
 - A visitor may search trains and view available result details.
-- A registered user may create, view and cancel demonstration bookings.
-- A user may view only their own bookings and exported history.
+- A visitor may create, view and cancel demonstration bookings in their browser guest session.
+- A guest may view and export only bookings associated with that session.
 - An administrator may manage approved station, train and booking records.
-- Passwords must be stored only in a securely hashed format.
 
 ### 2.2 Train Discovery
 
@@ -32,6 +31,8 @@ This document defines the implementation requirements for the Train Booking Syst
 - Gender and berth preference must be selected from validated values.
 - The backend must reject missing or invalid fields.
 - Each booking must have a unique booking reference.
+- A retry using the same request ID and details must return the original booking rather than add another.
+- Class capacity must be rechecked when creating a booking, and cancelled bookings release their demonstration capacity.
 - Duplicate submissions must not create duplicate records.
 - Demonstration booking statuses are pending, confirmed, cancelled or failed.
 - The interface must not claim real railway confirmation or payment success.

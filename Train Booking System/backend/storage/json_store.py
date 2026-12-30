@@ -44,3 +44,12 @@ def save_json(path, data):
             json.dump(data, handle, ensure_ascii=False, indent=2)
             handle.flush()
         temp_path.replace(path)
+
+def update_json(path, default, update):
+    path = Path(path)
+    lock = _lock_for(path)
+    with lock:
+        data = load_json(path, default)
+        result = update(data)
+        save_json(path, data)
+        return result

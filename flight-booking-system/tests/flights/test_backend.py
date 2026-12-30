@@ -1,9 +1,12 @@
 """Run with python -m unittest discover -s tests/flights -v."""
 import csv
+import hashlib
+import hmac
 import io
 import re
 import secrets
 import tempfile
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -17,9 +20,9 @@ def csrf(client):
     return re.search(r'name="csrf-token" content="([^"]+)"', client.get("/").text)[1]
 
 
-def send(client, url, body, method="POST", token=None):
+def send(client, url, body, method="POST", token=None, extra_headers=None):
     return client.open("/api/" + url, method=method, json=body,
-                       headers={"X-CSRF-Token": token or csrf(client)})
+                       headers={"X-CSRF-Token": token or csrf(client), **(extra_headers or {})})
 
 
 def quote(f, seat="1A"):
@@ -206,3 +209,44 @@ class Flights(unittest.TestCase):
         (self.store.data / "flights.json").write_text("[]")
         with self.assertRaises(StorageError):
             self.store.read()
+
+    def test_shared_accounts_are_required_and_isolated(self):
+        secret = "test-shared-secret"
+        self.app.config.update(REQUIRE_SHARED_AUTH=True, HEYTAP_IDENTITY_SECRET=secret)
+
+        def assertion(user_id):
+            timestamp = str(int(time.time()))
+            signature = hmac.new(
+                secret.encode("ascii"),
+                f"{user_id}.{timestamp}".encode("ascii"),
+                hashlib.sha256,
+            ).hexdigest()
+            return {
+                "X-HeyTap-User": user_id,
+                "X-HeyTap-Timestamp": timestamp,
+                "X-HeyTap-Signature": signature,
+            }
+
+        self.assertEqual(self.guest.get("/api/flights").status_code, 401)
+        alice = "a" * 32
+        bob = "b" * 32
+        alice_headers = assertion(alice)
+        page = self.guest.get("/", headers=alice_headers)
+        token = re.search(r'name="csrf-token" content="([^"]+)"', page.text)[1]
+        booked = send(
+            self.guest,
+            "flight-bookings",
+            self.payload,
+            token=token,
+            extra_headers=alice_headers,
+        )
+        self.assertEqual(booked.status_code, 201)
+        self.assertEqual(
+            self.guest.get("/api/flight-bookings", headers=assertion(bob)).json["data"],
+            [],
+        )
+        self.assertEqual(
+            len(self.guest.get("/api/flight-bookings", headers=assertion(alice)).json["data"]),
+            1,
+        )
+        self.assertEqual(self.admin.get("/api/admin/dashboard").status_code, 200)

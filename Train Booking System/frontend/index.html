@@ -125,17 +125,22 @@
     </div>
   </footer>
 
-  <dialog class="dialog booking-dialog" id="bookingDialog">
+  <dialog class="dialog booking-dialog" id="bookingDialog" aria-labelledby="bookingDialogTitle">
     <form method="dialog" class="dialog-close-form">
       <button class="dialog-close" value="close" aria-label="Close">×</button>
     </form>
-    <h2>Passenger details</h2>
+    <p class="eyebrow">Demonstration checkout</p>
+    <div class="booking-steps" aria-label="Booking steps">
+      <span class="active-step" data-booking-step="passengers">1. Passengers</span>
+      <span data-booking-step="review">2. Review</span>
+    </div>
+    <h2 id="bookingDialogTitle">Passenger details</h2>
     <div id="selectedTrainSummary" class="booking-summary"></div>
     <form id="bookingForm" class="dialog-form">
       <div id="passengerFields"></div>
       <button class="button button-secondary" id="addPassenger" type="button">Add passenger</button>
       <div class="form-error" id="bookingError" role="alert"></div>
-      <button class="button button-primary full-width" type="submit">Create demonstration booking</button>
+      <button class="button button-primary full-width" id="bookingSubmit" type="submit">Review booking</button>
     </form>
   </dialog>
 

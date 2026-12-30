@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, time
 
 GENDERS = {"Male", "Female", "Other"}
 BERTH_PREFERENCES = {"No Preference", "Lower", "Middle", "Upper", "Side Lower", "Side Upper"}
@@ -8,6 +8,17 @@ def parse_iso_date(value):
         return date.fromisoformat(value)
     except (TypeError, ValueError):
         return None
+
+def departure_has_passed(journey_date, departure, current=None):
+    day = parse_iso_date(journey_date)
+    try:
+        departure_time = time.fromisoformat(departure)
+    except (TypeError, ValueError):
+        return False
+    if not day:
+        return False
+    current = current or datetime.now()
+    return datetime.combine(day, departure_time) <= current
 
 def validate_search(payload):
     errors = {}
@@ -29,14 +40,23 @@ def validate_search(payload):
 
 def validate_booking(payload):
     errors = {}
+    if not isinstance(payload, dict):
+        return {"booking": "Booking details must be an object."}
     if not payload.get("train_id"):
         errors["train_id"] = "Select a train."
     if not payload.get("journey_date"):
         errors["journey_date"] = "Journey date is required."
-    elif not parse_iso_date(str(payload["journey_date"])):
-        errors["journey_date"] = "Enter a valid journey date."
+    else:
+        parsed_date = parse_iso_date(str(payload["journey_date"]))
+        if not parsed_date:
+            errors["journey_date"] = "Enter a valid journey date."
+        elif parsed_date < date.today():
+            errors["journey_date"] = "Journey date cannot be in the past."
     if not payload.get("selected_class"):
         errors["selected_class"] = "Select a travel class."
+    request_id = payload.get("request_id")
+    if not isinstance(request_id, str) or not 12 <= len(request_id) <= 64:
+        errors["request_id"] = "A valid booking request ID is required."
     passengers = payload.get("passengers")
     if not isinstance(passengers, list) or not passengers:
         errors["passengers"] = "Add at least one passenger."
@@ -45,12 +65,18 @@ def validate_booking(payload):
     else:
         passenger_errors = []
         for index, passenger in enumerate(passengers):
+            if not isinstance(passenger, dict):
+                passenger_errors.append({"index": index, "fields": {"passenger": "Enter valid passenger details."}})
+                continue
             item = {}
             name = str(passenger.get("name", "")).strip()
             gender = passenger.get("gender")
             berth = passenger.get("berth_preference", "No Preference")
             try:
-                age = int(passenger.get("age"))
+                age_value = passenger.get("age")
+                age = int(age_value)
+                if isinstance(age_value, bool) or str(age_value).strip() != str(age):
+                    raise ValueError
             except (TypeError, ValueError):
                 age = 0
             if not 2 <= len(name) <= 80:
